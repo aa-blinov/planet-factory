@@ -1,0 +1,23 @@
+# Architecture
+
+Planet Factory is a pure world model with a canvas shell that shades it. The model knows noise, plates, sea level and climate; the shell knows pixels, frames and selects. Worlds are functions of a seed plus named presets, which is what makes a whole planet testable in milliseconds and re-rollable in a click.
+
+## The model
+
+`src/lib/planets.js` samples everything on the unit sphere at 224x112 equirectangular texels: for each texel it builds the 3D direction vector and evaluates fBm value-noise fields for continent shape, detail, roughness, moisture, clouds and a temperature-noise term. Sampling in 3D is the RedBlobGames trick: no seam where longitude wraps, no pinching at the poles, and the map projection only appears at render time.
+
+Tectonics follows the same notes. Plate centers are random sphere points (a spherical Voronoi diagram); each plate carries an Euler rotation vector, and surface velocity at a point is `omega x position`. For every texel the two nearest plate centers define a boundary strength from their angular gap, and the relative velocity along the center-to-center axis decides the sign: convergence (plates pushing together) adds elevation scaled by the tectonics preset, divergence subtracts a weaker rift term. Per-plate lift offsets and a roughness octave scaled by the same preset finish the terrain. Boundary strength is stored per cell, which is what the Plates view draws.
+
+Sea level is then solved as a quantile: sorting all elevations and taking the coverage preset's percentile makes "34% ocean" true on every seed by construction, and depth below sea level drives both the ocean shading and the deep-ocean biome split. Climate is latitude (cosine falloff from the preset's equatorial temperature) minus altitude lapse plus the temperature noise field; moisture is its own field plus the rainfall preset offset. Biomes are Whittaker-style (temperature by moisture, with elevation and beach rules), and summary stats (ocean/land/habitable/ice shares, mean temperature, pressure from atmosphere preset and gravity) fall out of the same pass. Atmosphere presets are deliberately inert here: they supply color, glow and pressure to the shell and are asserted not to change elevation.
+
+## The shell
+
+`App.svelte` rasterizes two small equirectangular textures per world: surface colors (biome RGB with elevation shading and ocean depth interpolation) and plate ids (muted diagnostic palette, near-black where boundary strength is high). The sphere view renders per pixel at 480x480: screen-space normals give latitude and a rotation-shifted longitude, the surface and cloud fields are bilinearly sampled (biome identity stays nearest-texel for the ocean specular mask), a fixed view-space sun drives diffuse terminator shading and the ocean glint, clouds drift faster than the surface under their own offset, and a fresnel term tints the limb with the atmosphere color over a halo and a constant-seed starfield. Map and plates views blit their textures at 2:1. A requestAnimationFrame loop advances rotation by the spin preset; parameter changes rebuild the world (generation is fast) and re-rasterize textures. Settings and seed persist in localStorage; the world itself is rebuilt from them on load.
+
+## Where the method comes from
+
+Three sources shape the model. RedBlobGames' planet-generation notes (2018) established the workflow used here: 3D noise on the sphere for elevation, Voronoi plates with direction vectors, mountain growth only where boundaries genuinely converge (with a threshold, because any slight convergence otherwise raises ranges everywhere), and a simple moisture field instead of a full atmospheric simulation for biomes. The Whittaker tradition (BPMN-style temperature-by-moisture diagrams, as used by the Dunier generator and modern seeded world engines) supplies the biome classifier. Gaia Sky's procedural-planet documentation confirms the 3D-sampling choice for seamless height, humidity and temperature maps. What is deliberately not modeled: hydraulic erosion, wind advection and rain shadows, axial-tilt seasonality, and plate drift over time. Those are labeled as absent in `PRODUCT.md` rather than faked.
+
+## Stack: Svelte plus the house kit
+
+Svelte owns rendering and the kit owns the look, which keeps the framework out of the geology: `src/lib/planets.js` stays plain dependency-free JavaScript that Node tests directly, including whole-world replays. Vite is only the dev server and bundler for `dist/`, which GitHub Pages deploys; the relative `base` keeps that bundle working under the `/planet-factory/` sub-path. The `@monos/ui` dependency is pinned to a specific commit (see `AGENTS.md`) after upstream's newer tree broke `npm ci` peer resolution in CI.
