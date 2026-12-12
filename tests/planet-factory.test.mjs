@@ -51,6 +51,7 @@ check('every cell has a valid biome and a plate assignment', () => {
     assert.ok(world.biome[i] < BIOMES.length, `biome id ${world.biome[i]}`);
     assert.ok(world.plateId[i] >= 0 && world.plateId[i] < world.stats.plateCount, `plate ${world.plateId[i]}`);
     assert.ok(world.boundary[i] >= 0 && world.boundary[i] <= 1, `boundary ${world.boundary[i]}`);
+    assert.ok(world.detail[i] >= -1.01 && world.detail[i] <= 1.01, `detail ${world.detail[i]}`);
   }
   let maxBoundary = 0;
   for (let i = 0; i < world.boundary.length; i += 1) {

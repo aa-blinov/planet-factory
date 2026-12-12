@@ -4,6 +4,10 @@ All notable changes to Planet Factory. Versions are ordered newest first.
 
 ## [Unreleased]
 
+### Changed
+
+- Sharper rendering: generation grid raised from 224x112 to 384x192 texels and the sphere render from 480px to 560px, with per-texel ground color variation from the stored roughness field plus dryness and cold tints, so biomes no longer read as flat fills.
+
 ## 0.1.0 (2026-12-12)
 
 ### Added

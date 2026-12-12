@@ -26,7 +26,7 @@ The visitor opens the page on a rotating temperate world, reads its name and cov
 
 Confirmed capabilities:
 
-- Seeded whole-world generation on a 224x112 spherical grid: elevation, moisture, temperature, cloud fields, plate assignment and boundary strength per cell.
+- Seeded whole-world generation on a 384x192 spherical grid: elevation, moisture, temperature, cloud and detail fields, plate assignment and boundary strength per cell.
 - Tectonic plates (12, or 16 on super-Earths) with Euler-pole velocities; convergent boundaries build mountains, divergent boundaries sink rifts, and the Plates view draws the seams.
 - Ocean coverage presets enforced by elevation quantile (12% to 85%), with depth-shaded oceans and sea ice at cold temperatures.
 - Latitude-and-altitude climate with a noise term, moisture offset presets, and Whittaker-style biome classification across 14 biomes, summarized in a live legend with per-biome shares.
@@ -40,7 +40,7 @@ Constraints that future work must preserve:
 - Ocean coverage means the preset number. Sea level stays a quantile of the elevation distribution; switching to a fixed sea level would make coverage a coin toss per seed.
 - Atmosphere must not move geography. Sky presets change color, glow and pressure only. The test that pins elevation invariance across atmosphere presets is the contract.
 - Convergence must stay asymmetric. Convergent boundaries build (strong term), divergent boundaries sink (weak term); equalizing them erases the violent-versus-dormant elevation difference the tests assert.
-- Sphere cost stays bounded. The 480px internal render with bilinear sampling is the perf budget; raising resolution needs a check of frame time on a modest phone first.
+- Sphere cost stays bounded. The 560px internal render with bilinear sampling is the perf budget; raising resolution needs a check of frame time on a modest phone first.
 
 Explicitly not built, and not to be assumed: hydraulic erosion and river networks, wind-and-rain-shadow atmosphere simulation, seasonal cycles from axial tilt, plate drift over geological time, resource or civilization layers, export of worlds to game formats, and any claim of physical accuracy beyond an illustrative, literature-inspired model.
 

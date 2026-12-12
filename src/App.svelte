@@ -19,7 +19,7 @@
 
   const MODE_KEY = 'planet-factory:mode';
   const SETTINGS_KEY = 'planet-factory:settings-v1';
-  const SPHERE_SIZE = 480;
+  const SPHERE_SIZE = 560;
   const SUN_DIR = [-0.52, 0.42, 0.74];
   const HALF_DIR = [-0.27, 0.22, 0.94];
 
@@ -109,16 +109,40 @@
       const biome = BIOMES[target.biome[i]];
       let [r, g, b] = biome.rgb;
       const elevRel = target.elevation[i] - target.seaLevel;
+      const det = target.detail ? target.detail[i] : 0;
       if (biome.water && biome.id !== 'seaIce') {
         const t = Math.min(1, Math.max(0, -elevRel / 0.5));
         r = mix(SHALLOW[0], DEEP[0], t);
         g = mix(SHALLOW[1], DEEP[1], t);
         b = mix(SHALLOW[2], DEEP[2], t);
-      } else if (!biome.water && elevRel > 0.03) {
-        const f = 0.92 + Math.min(0.3, elevRel * 0.45);
-        r = Math.min(255, r * f);
-        g = Math.min(255, g * f);
-        b = Math.min(255, b * f);
+        const wf = 1 + det * 0.05;
+        r *= wf;
+        g *= wf;
+        b *= wf;
+      } else if (!biome.water) {
+        // Flat biome fills look wrong at this zoom, so shade each texel by
+        // the stored detail noise, altitude, dryness and cold instead.
+        const f = 0.94 + det * 0.09 + Math.min(0.3, Math.max(0, elevRel) * 0.45);
+        r *= f;
+        g *= f;
+        b *= f;
+        const dry = Math.max(0, 0.45 - target.moisture[i]) / 0.45;
+        if (
+          dry > 0 &&
+          (biome.id === 'grassland' || biome.id === 'forest' || biome.id === 'rainforest' || biome.id === 'taiga' || biome.id === 'savanna')
+        ) {
+          const t = dry * 0.28;
+          r = mix(r, 198, t);
+          g = mix(g, 182, t);
+          b = mix(b, 120, t);
+        }
+        const cold = Math.min(0.5, Math.max(0, (2 - target.temperature[i]) / 12));
+        if (cold > 0 && biome.id !== 'snow' && biome.id !== 'iceCap') {
+          const t = cold * 0.35;
+          r = mix(r, 140, t);
+          g = mix(g, 145, t);
+          b = mix(b, 135, t);
+        }
       }
       const p = i * 4;
       data[p] = r;
@@ -365,8 +389,8 @@
   function draw() {
     if (!canvasEl) return;
     const sphere = viewMode === 'sphere';
-    const wantW = sphere ? SPHERE_SIZE : 896;
-    const wantH = sphere ? SPHERE_SIZE : 448;
+    const wantW = sphere ? SPHERE_SIZE : GRID_W * 2;
+    const wantH = sphere ? SPHERE_SIZE : GRID_H * 2;
     if (canvasEl.width !== wantW || canvasEl.height !== wantH) {
       canvasEl.width = wantW;
       canvasEl.height = wantH;

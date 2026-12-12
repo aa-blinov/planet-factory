@@ -5,8 +5,8 @@
 // and Whittaker-style biomes from temperature and moisture. Everything is
 // a seeded function of the parameters, so tests replay whole worlds.
 
-export const GRID_W = 224;
-export const GRID_H = 112;
+export const GRID_W = 384;
+export const GRID_H = 192;
 
 export const OCEAN_PRESETS = [
   { id: 'desert', label: 'Desert world', coverage: 0.12 },
@@ -253,6 +253,7 @@ export function createPlanet({
   const moisture = new Float32Array(count);
   const cloudsField = new Float32Array(count);
   const tempNoiseField = new Float32Array(count);
+  const detailField = new Float32Array(count);
   const plateId = new Int16Array(count);
   const boundary = new Float32Array(count);
   const freq = size.freq;
@@ -313,6 +314,7 @@ export function createPlanet({
           : convergence * tectonics.amp * 0.6;
       elev += plate.lift * (1 + tectonics.amp * 3) + edge * boundaryTerm;
       elevation[i] = elev;
+      detailField[i] = rough;
 
       const moistureBase = fbm(noise, dir[0] * 2.3 + 71.9, dir[1] * 2.3 + 41.3, dir[2] * 2.3 + 13.7, 4) * 0.5 + 0.5;
       moisture[i] = clamp(moistureBase + moisturePreset.offset, 0, 1);
@@ -383,6 +385,7 @@ export function createPlanet({
     moisture,
     temperature,
     cloudField: cloudsField,
+    detail: detailField,
     biome,
     biomeCounts,
     plateId,
