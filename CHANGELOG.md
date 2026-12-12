@@ -4,6 +4,10 @@ All notable changes to Planet Factory. Versions are ordered newest first.
 
 ## [Unreleased]
 
+### Added
+
+- Detail slider in the View panel (Eco, Balanced, Sharp, Ultra): generation grid from 192x96 to 512x256 texels with matching sphere render size from 360px to 640px, live readout, rebuild on release, persisted with the other settings.
+
 ### Changed
 
 - Sharper rendering: generation grid raised from 224x112 to 384x192 texels and the sphere render from 480px to 560px, with per-texel ground color variation from the stored roughness field plus dryness and cold tints, so biomes no longer read as flat fills.

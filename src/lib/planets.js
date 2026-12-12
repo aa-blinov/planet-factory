@@ -54,6 +54,15 @@ export const CLOUD_PRESETS = [
   { id: 'overcast', label: 'Overcast', coverage: 0.68 },
 ];
 
+// Detail presets trade generation cost against texel size: grid on the
+// left, sphere render size on the right. Sharp is the default everywhere.
+export const DETAIL_PRESETS = [
+  { id: 'eco', label: 'Eco', width: 192, height: 96, sphere: 360 },
+  { id: 'balanced', label: 'Balanced', width: 288, height: 144, sphere: 480 },
+  { id: 'sharp', label: 'Sharp', width: 384, height: 192, sphere: 560 },
+  { id: 'ultra', label: 'Ultra', width: 512, height: 256, sphere: 640 },
+];
+
 // rgb arrays (not CSS strings) so the canvas can shade and blend them.
 export const BIOMES = [
   { id: 'deepOcean', name: 'Deep ocean', rgb: [16, 48, 104], water: true, habitable: false },
@@ -211,6 +220,7 @@ export function createPlanet({
   sizeId = 'earth',
   atmosphereId = 'oxygen',
   cloudsId = 'broken',
+  detailId = 'sharp',
 } = {}) {
   const ocean = pickPreset(OCEAN_PRESETS, oceanId, 1);
   const tempPreset = pickPreset(TEMP_PRESETS, tempId, 2);
@@ -219,11 +229,12 @@ export function createPlanet({
   const size = pickPreset(SIZE_PRESETS, sizeId, 1);
   const atmosphere = pickPreset(ATMOSPHERE_PRESETS, atmosphereId, 0);
   const clouds = pickPreset(CLOUD_PRESETS, cloudsId, 1);
+  const detailPreset = pickPreset(DETAIL_PRESETS, detailId, 2);
 
   const rng = mulberry32(seed);
   const noise = createNoise3D((seed ^ 0x51ab) >>> 0);
-  const W = GRID_W;
-  const H = GRID_H;
+  const W = detailPreset.width;
+  const H = detailPreset.height;
   const count = W * H;
 
   // Tectonic plates: random centers on the sphere, each with an Euler
@@ -378,9 +389,10 @@ export function createPlanet({
     seed,
     name,
     designation,
-    params: { oceanId, tempId, moistureId, tectonicsId, sizeId, atmosphereId, cloudsId },
+    params: { oceanId, tempId, moistureId, tectonicsId, sizeId, atmosphereId, cloudsId, detailId },
     atmosphere,
     clouds,
+    detailPreset,
     elevation,
     moisture,
     temperature,

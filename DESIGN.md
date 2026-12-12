@@ -82,7 +82,7 @@ One radius strategy, the kit's: `rounded-ui` (8px) on panels, buttons, fields, s
 
 ### View controls
 
-A segmented row of three mode buttons (Sphere, Map, Plates) with the active mode filled and marked `aria-pressed`, a full-width primary pause/resume button, a boxed spin select, and a full-width clouds toggle. Minimum 36-40px heights keep the row thumbable.
+A segmented row of three mode buttons (Sphere, Map, Plates) with the active mode filled and marked `aria-pressed`, a full-width primary pause/resume button, a boxed spin select, and a full-width clouds toggle. Minimum 36-40px heights keep the row thumbable. Below the spin select, a native range slider (the kit ships no slider) sets generation detail from Eco to Ultra with a live readout of grid and sphere size; the world rebuilds when the slider is released, not mid-drag.
 
 ### World parameters
 

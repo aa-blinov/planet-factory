@@ -9,7 +9,7 @@ A procedural planet generator with atmosphere, climate, plate tectonics, oceans 
 
 ## Quick start
 
-Hosted version: <https://aa-blinov.github.io/planet-factory/> — it opens on a slowly rotating temperate world with a blue oxygen sky. Let it spin for a few seconds, then switch to Plates to see the crust seams that built its continents.
+Hosted version: <https://aa-blinov.github.io/planet-factory/> opens on a slowly rotating temperate world with a blue oxygen sky. Let it spin for a few seconds, then switch to Plates to see the crust seams that built its continents.
 
 From a clean machine, with Node 20 or newer:
 
@@ -50,6 +50,7 @@ Then open the local URL Vite prints (usually http://localhost:5173). The product
 | Atmosphere | Oxygen (blue) | Sky color, rim glow and base pressure. |
 | Clouds | Broken clouds | Cloud field coverage threshold (about 10%, 38% or 68%). |
 | View | Sphere | Sphere, flat map, or tectonic plates rendering. |
+| Detail | Sharp (384×192, sphere 560px) | Slider in the View panel: Eco, Balanced, Sharp or Ultra generation grid (192×96 to 512×256) with matching sphere render size (360px to 640px). The world rebuilds when the slider is released. |
 | Spin | Normal | Rotation speed, or hold the planet still with the pause button. |
 
 ## How it works

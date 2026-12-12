@@ -6,8 +6,7 @@
     ATMOSPHERE_PRESETS,
     BIOMES,
     CLOUD_PRESETS,
-    GRID_H,
-    GRID_W,
+    DETAIL_PRESETS,
     MOISTURE_PRESETS,
     OCEAN_PRESETS,
     SIZE_PRESETS,
@@ -19,7 +18,6 @@
 
   const MODE_KEY = 'planet-factory:mode';
   const SETTINGS_KEY = 'planet-factory:settings-v1';
-  const SPHERE_SIZE = 560;
   const SUN_DIR = [-0.52, 0.42, 0.74];
   const HALF_DIR = [-0.27, 0.22, 0.94];
 
@@ -45,13 +43,19 @@
   let sizeId = saved?.sizeId ?? 'earth';
   let atmosphereId = saved?.atmosphereId ?? 'oxygen';
   let cloudsId = saved?.cloudsId ?? 'broken';
+  let detailId = saved?.detailId ?? 'sharp';
+  let detailIndex = DETAIL_PRESETS.findIndex((p) => p.id === detailId);
+  if (detailIndex < 0) {
+    detailIndex = 2;
+    detailId = 'sharp';
+  }
   let viewMode = saved?.viewMode ?? 'sphere';
   let spin = saved?.spin ?? '0.14';
   let showClouds = saved?.showClouds !== false;
   let playing = true;
 
   function currentParams() {
-    return { seed, oceanId, tempId, moistureId, tectonicsId, sizeId, atmosphereId, cloudsId };
+    return { seed, oceanId, tempId, moistureId, tectonicsId, sizeId, atmosphereId, cloudsId, detailId };
   }
 
   let world = createPlanet(currentParams());
@@ -72,11 +76,14 @@
     { value: '0.35', label: 'Fast spin' },
   ];
 
+  $: currentDetail =
+    DETAIL_PRESETS[Math.min(DETAIL_PRESETS.length - 1, Math.max(0, detailIndex))] ?? DETAIL_PRESETS[2];
+
   function persistSettings() {
     try {
       localStorage.setItem(
         SETTINGS_KEY,
-        JSON.stringify({ seed, oceanId, tempId, moistureId, tectonicsId, sizeId, atmosphereId, cloudsId, viewMode, spin, showClouds }),
+        JSON.stringify({ seed, oceanId, tempId, moistureId, tectonicsId, sizeId, atmosphereId, cloudsId, detailId, viewMode, spin, showClouds }),
       );
     } catch {
       // Storage blocked: settings simply last for this visit only.
@@ -99,11 +106,11 @@
 
   function buildSurfaceTexture(target) {
     const c = document.createElement('canvas');
-    c.width = GRID_W;
-    c.height = GRID_H;
+    c.width = world.width;
+    c.height = world.height;
     const ctx = c.getContext('2d');
     if (!ctx) return;
-    const image = ctx.createImageData(GRID_W, GRID_H);
+    const image = ctx.createImageData(world.width, world.height);
     const data = image.data;
     for (let i = 0; i < target.biome.length; i += 1) {
       const biome = BIOMES[target.biome[i]];
@@ -171,11 +178,11 @@
 
   function buildPlatesTexture(target) {
     const c = document.createElement('canvas');
-    c.width = GRID_W;
-    c.height = GRID_H;
+    c.width = world.width;
+    c.height = world.height;
     const ctx = c.getContext('2d');
     if (!ctx) return;
-    const image = ctx.createImageData(GRID_W, GRID_H);
+    const image = ctx.createImageData(world.width, world.height);
     const data = image.data;
     const palette = [];
     for (let i = 0; i < 24; i += 1) palette.push(hslToRgb((i * 137.5) % 360, 0.38, 0.44));
@@ -224,50 +231,50 @@
   // --- Rendering --------------------------------------------------------
 
   function sampleIndex(lon, lat) {
-    let u = ((lon + Math.PI) / (Math.PI * 2)) * GRID_W;
-    u = ((u % GRID_W) + GRID_W) % GRID_W;
-    const v = Math.floor((0.5 - lat / Math.PI) * GRID_H);
-    const vv = Math.min(GRID_H - 1, Math.max(0, v));
-    return vv * GRID_W + Math.floor(u);
+    let u = ((lon + Math.PI) / (Math.PI * 2)) * world.width;
+    u = ((u % world.width) + world.width) % world.width;
+    const v = Math.floor((0.5 - lat / Math.PI) * world.height);
+    const vv = Math.min(world.height - 1, Math.max(0, v));
+    return vv * world.width + Math.floor(u);
   }
 
   // Bilinear sampling keeps coastlines smooth on the sphere instead of
   // showing the raw simulation texels as blocks. Longitude wraps, latitude
   // clamps at the poles.
   function sampleFieldBilinear(field, lon, lat) {
-    const cu = ((lon + Math.PI) / (Math.PI * 2)) * GRID_W - 0.5;
+    const cu = ((lon + Math.PI) / (Math.PI * 2)) * world.width - 0.5;
     const x0raw = Math.floor(cu);
     const fx = cu - x0raw;
-    const x0 = ((x0raw % GRID_W) + GRID_W) % GRID_W;
-    const x1 = (x0 + 1) % GRID_W;
-    const cv = (0.5 - lat / Math.PI) * GRID_H - 0.5;
+    const x0 = ((x0raw % world.width) + world.width) % world.width;
+    const x1 = (x0 + 1) % world.width;
+    const cv = (0.5 - lat / Math.PI) * world.height - 0.5;
     const y0raw = Math.floor(cv);
     const fy = cv - y0raw;
-    const y0 = Math.min(GRID_H - 1, Math.max(0, y0raw));
-    const y1 = Math.min(GRID_H - 1, Math.max(0, y0raw + 1));
-    const a = field[y0 * GRID_W + x0];
-    const b = field[y0 * GRID_W + x1];
-    const c = field[y1 * GRID_W + x0];
-    const d = field[y1 * GRID_W + x1];
+    const y0 = Math.min(world.height - 1, Math.max(0, y0raw));
+    const y1 = Math.min(world.height - 1, Math.max(0, y0raw + 1));
+    const a = field[y0 * world.width + x0];
+    const b = field[y0 * world.width + x1];
+    const c = field[y1 * world.width + x0];
+    const d = field[y1 * world.width + x1];
     return mix(mix(a, b, fx), mix(c, d, fx), fy);
   }
 
   function sampleSurfaceBilinear(lon, lat) {
-    const cu = ((lon + Math.PI) / (Math.PI * 2)) * GRID_W - 0.5;
+    const cu = ((lon + Math.PI) / (Math.PI * 2)) * world.width - 0.5;
     const x0raw = Math.floor(cu);
     const fx = cu - x0raw;
-    const x0 = ((x0raw % GRID_W) + GRID_W) % GRID_W;
-    const x1 = (x0 + 1) % GRID_W;
-    const cv = (0.5 - lat / Math.PI) * GRID_H - 0.5;
+    const x0 = ((x0raw % world.width) + world.width) % world.width;
+    const x1 = (x0 + 1) % world.width;
+    const cv = (0.5 - lat / Math.PI) * world.height - 0.5;
     const y0raw = Math.floor(cv);
     const fy = cv - y0raw;
-    const y0 = Math.min(GRID_H - 1, Math.max(0, y0raw));
-    const y1 = Math.min(GRID_H - 1, Math.max(0, y0raw + 1));
+    const y0 = Math.min(world.height - 1, Math.max(0, y0raw));
+    const y1 = Math.min(world.height - 1, Math.max(0, y0raw + 1));
     const corners = [
-      (y0 * GRID_W + x0) * 4,
-      (y0 * GRID_W + x1) * 4,
-      (y1 * GRID_W + x0) * 4,
-      (y1 * GRID_W + x1) * 4,
+      (y0 * world.width + x0) * 4,
+      (y0 * world.width + x1) * 4,
+      (y1 * world.width + x0) * 4,
+      (y1 * world.width + x1) * 4,
     ];
     const out = [0, 0, 0];
     for (let ch = 0; ch < 3; ch += 1) {
@@ -279,7 +286,7 @@
   }
 
   function drawSphere(ctx) {
-    const size = SPHERE_SIZE;
+    const size = world.detailPreset.sphere;
     const cx = size / 2;
     const cy = size / 2;
     const R = size * 0.42;
@@ -389,8 +396,8 @@
   function draw() {
     if (!canvasEl) return;
     const sphere = viewMode === 'sphere';
-    const wantW = sphere ? SPHERE_SIZE : GRID_W * 2;
-    const wantH = sphere ? SPHERE_SIZE : GRID_H * 2;
+    const wantW = sphere ? world.detailPreset.sphere : world.width * 2;
+    const wantH = sphere ? world.detailPreset.sphere : world.height * 2;
     if (canvasEl.width !== wantW || canvasEl.height !== wantH) {
       canvasEl.width = wantW;
       canvasEl.height = wantH;
@@ -453,6 +460,16 @@
     needsDraw = true;
   }
 
+  // Rebuild on release, not on every drag tick: generation is fast, but
+  // rebuilding mid-drag would churn the canvas under the user's finger.
+  // Read the bound index directly so the handler never lags a flush behind.
+  function onDetailChange() {
+    const clamped = Math.min(DETAIL_PRESETS.length - 1, Math.max(0, Math.round(Number(detailIndex))));
+    detailIndex = clamped;
+    detailId = DETAIL_PRESETS[clamped].id;
+    rebuild();
+  }
+
   function toggleMode() {
     mode = mode === 'light' ? 'dark' : 'light';
     const root = document.documentElement;
@@ -469,7 +486,7 @@
   $: stats = world.stats;
   $: biomeLegend = BIOMES.map((biome, i) => ({
     biome,
-    pct: (world.biomeCounts[i] / (GRID_W * GRID_H)) * 100,
+    pct: (world.biomeCounts[i] / (world.width * world.height)) * 100,
   }))
     .filter((entry) => entry.pct > 0.4)
     .sort((a, b) => b.pct - a.pct);
@@ -531,6 +548,28 @@
         </Button>
         <div class="mt-2.5">
           <SelectField label="Spin" variant="boxed" size="sm" options={spinOptions} bind:value={spin} on:change={onSpinChange} />
+        </div>
+        <div class="mt-3">
+          <div class="mb-1 flex items-baseline justify-between gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wider">Detail</span>
+            <span class="text-xs text-ink-faint tabular-nums">{currentDetail.label} · {currentDetail.width}×{currentDetail.height} · sphere {currentDetail.sphere}px</span>
+          </div>
+          <input
+            type="range"
+            min="0"
+            max={DETAIL_PRESETS.length - 1}
+            step="1"
+            bind:value={detailIndex}
+            on:change={onDetailChange}
+            class="w-full accent-[#fabd2f]"
+            aria-label="Generation detail level"
+          />
+          <div class="mt-0.5 flex justify-between text-[10px] uppercase tracking-wide text-ink-faint">
+            <span>Eco</span>
+            <span>Balanced</span>
+            <span>Sharp</span>
+            <span>Ultra</span>
+          </div>
         </div>
         <Button variant="secondary" size="sm" full class="mt-2.5 min-h-9" aria-pressed={showClouds} on:click={toggleClouds}>
           <span>{showClouds ? 'Clouds: visible' : 'Clouds: hidden'}</span>

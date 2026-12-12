@@ -117,4 +117,20 @@ check('names and designations are generated from the seed', () => {
   assert.ok(named.name !== a.name || named.designation !== a.designation);
 });
 
+check('detail presets resize the grid and sphere render', () => {
+  const eco = createPlanet({ seed: 5, detailId: 'eco' });
+  assert.equal(eco.width, 192);
+  assert.equal(eco.height, 96);
+  assert.equal(eco.biome.length, 192 * 96);
+  assert.equal(eco.detailPreset.sphere, 360);
+  assert.ok(Math.abs(eco.stats.oceanPct - 34) < 1.5, 'coverage quantile holds at eco size');
+  const ultra = createPlanet({ seed: 5, detailId: 'ultra' });
+  assert.equal(ultra.width, 512);
+  assert.equal(ultra.height, 256);
+  assert.equal(ultra.detailPreset.sphere, 640);
+  const sharp = createPlanet({ seed: 5 });
+  assert.equal(sharp.width, GRID_W);
+  assert.equal(sharp.detailPreset.id, 'sharp');
+});
+
 console.log(`\nAll ${passed} checks passed.`);
